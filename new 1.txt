@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <title>ហាងសាច់គោ</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Khmer OS',Arial,sans-serif;background:#f8f4f0;padding:15px;padding-bottom:80px}
+        .header{background:#8b0000;color:#fff;padding:15px;border-radius:12px;text-align:center;margin-bottom:15px}
+        .header h1{font-size:24px}
+        .header p{font-size:14px;opacity:.9;margin-top:5px}
+        .header .update-time{font-size:12px;opacity:.7;margin-top:8px}
+        .refresh-btn{background:#28a745;color:#fff;border:none;padding:8px 15px;border-radius:20px;font-size:12px;cursor:pointer;margin-left:10px}
+        .refresh-btn:hover{background:#218838}
+        .loading{text-align:center;padding:50px;color:#666}
+        .product{background:#fff;padding:15px;margin:10px 0;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.1);border-left:5px solid #8b0000}
+        .product h3{color:#333;font-size:18px}
+        .product .price{color:#8b0000;font-size:22px;font-weight:bold;margin:8px 0}
+        .product .desc{color:#666;font-size:14px;margin-bottom:10px}
+        .product .weight{background:#f0f0f0;padding:4px 10px;border-radius:20px;font-size:13px;display:inline-block;margin-bottom:10px}
+        .btn-order{background:#8b0000;color:#fff;border:none;padding:12px;border-radius:8px;width:100%;font-size:16px;font-weight:bold;cursor:pointer}
+        .btn-order:hover{background:#a00000}
+        .cart-badge{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#8b0000;color:#fff;padding:12px 25px;border-radius:30px;box-shadow:0 4px 15px rgba(139,0,0,0.4);font-weight:bold;cursor:pointer;z-index:100;border:none;font-size:16px}
+        .cart-badge span{background:#fff;color:#8b0000;padding:2px 10px;border-radius:20px;margin-left:8px}
+        .note{background:#fff3cd;padding:12px;border-radius:8px;margin-top:15px;font-size:13px;color:#856404;border:1px solid #ffc107}
+        .note strong{display:block;margin-bottom:5px}
+
+        /* Modal */
+        .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:999;display:none;justify-content:center;align-items:center;padding:20px}
+        .modal-overlay.active{display:flex}
+        .modal{background:#fff;border-radius:16px;padding:25px;max-width:450px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,0.3);animation:slideUp .3s ease}
+        @keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+        .modal h2{color:#8b0000;margin-bottom:10px;font-size:22px;text-align:center}
+        .modal .subtitle{color:#666;font-size:14px;text-align:center;margin-bottom:20px}
+        .modal .order-summary{background:#f8f4f0;padding:12px;border-radius:8px;margin-bottom:15px;font-size:14px;max-height:120px;overflow-y:auto}
+        .form-group{margin-bottom:15px}
+        .form-group label{display:block;font-weight:bold;margin-bottom:5px;font-size:14px;color:#333}
+        .form-group label .required{color:red}
+        .form-group input,.form-group textarea,.form-group select{width:100%;padding:12px;border:2px solid #ddd;border-radius:8px;font-size:15px;font-family:inherit}
+        .form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-color:#8b0000;outline:none}
+        .form-group textarea{resize:vertical;min-height:60px}
+        .telegram-phone-btn{background:#0088cc;color:#fff;border:none;padding:8px 15px;border-radius:6px;font-size:13px;cursor:pointer;width:100%;margin-top:5px}
+        .telegram-phone-btn:hover{background:#0077b3}
+        .form-hint{font-size:12px;color:#888;margin-top:3px}
+        .modal-actions{display:flex;gap:10px;margin-top:20px}
+        .modal-actions button{flex:1;padding:14px;border:none;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer}
+        .btn-cancel{background:#e0e0e0;color:#333}
+        .btn-cancel:hover{background:#d0d0d0}
+        .btn-confirm{background:#8b0000;color:#fff}
+        .btn-confirm:hover{background:#a00000}
+        .btn-confirm:disabled{background:#999;cursor:not-allowed}
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🥩 ហាងសាច់គោ ស្រស់ៗ</h1>
+    <p>សាច់គោស្រស់ កាត់តាមការស្នើសុំ | ដឹកជញ្ជូនក្នុងក្រុង</p>
+    <div class="update-time">🕐 បច្ចុប្បន្នភាពតម្លៃ: <span id="updateTime">កំពុងផ្ទុក...</span>
+        <button class="refresh-btn" onclick="loadProducts()">⟳</button>
+    </div>
+</div>
+
+<div id="productList"><div class="loading">⏳ កំពុងផ្ទុកផលិតផល...</div></div>
+
+<div class="note">
+    <strong>📌 កំណត់សម្គាល់សំខាន់ៗ៖</strong>
+    • សាច់គោស្រស់ៗ កាត់តាមការស្នើសុំ<br>
+    • តម្លៃអាចប្រែប្រួលតាមទីផ្សារ<br>
+    • ដឹកជញ្ជូន៖ បន្ថែម ២$ ក្នុងក្រុង<br>
+    • ទូទាត់តាម Wing / ABA / សាច់ប្រាក់
+</div>
+
+<button class="cart-badge" onclick="viewCart()">🛒 កន្ត្រក <span id="cartCount">0</span></button>
+
+<!-- Modal -->
+<div class="modal-overlay" id="customerModal">
+    <div class="modal">
+        <h2>📝 បញ្ជាក់ការបញ្ជាទិញ</h2>
+        <p class="subtitle">សូមបំពេញព័ត៌មានខាងក្រោម</p>
+        <div class="order-summary" id="orderSummary"></div>
+
+        <div class="form-group">
+            <label>ឈ្មោះអតិថិជន <span class="required">*</span></label>
+            <input type="text" id="customerName" placeholder="ឧ. សុខ សុភក្ត្រា">
+        </div>
+        <div class="form-group">
+            <label>លេខទូរស័ព្ទ <span class="required">*</span></label>
+            <input type="tel" id="customerPhone" placeholder="ឧ. 012 345 678">
+            <button class="telegram-phone-btn" onclick="getTelegramPhone()">📱 ប្រើលេខពី Telegram</button>
+        </div>
+        <div class="form-group">
+            <label>អាសយដ្ឋានដឹកជញ្ជូន <span class="required">*</span></label>
+            <textarea id="customerAddress" placeholder="ឧ. ផ្ទះលេខ ១២៣ ផ្លូវ ២០០ ភ្នំពេញ"></textarea>
+        </div>
+        <div class="form-group">
+            <label>វិធីទូទាត់ <span class="required">*</span></label>
+            <select id="paymentMethod">
+                <option value="aba">ABA</option>
+                <option value="wing">Wing</option>
+                <option value="cash">សាច់ប្រាក់ (ពេលទទួល)</option>
+                <option value="acleda">ACLEDA</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>កំណត់ចំណាំបន្ថែម</label>
+            <textarea id="customerNote" placeholder="ឧ. កាត់សាច់ជាចំណិតស្តើង"></textarea>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeModal()">បោះបង់</button>
+            <button class="btn-confirm" onclick="confirmOrder()">✅ បញ្ជាក់</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ====== កំណត់ URL Google Sheets (ប្តូរទីនេះ!) ======
+const GOOGLE_SHEETS_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQRrtgDfHkTvbTha8G2Mkg9KvvWaN_IYexXneXrmAYgn1I81mVcKiQaX9mcFk1d1YtLbLHzDMsywBna/pub?output=csv';
+
+let products = [];
+let cart = [];
+let pendingTotal = 0;
+
+// ====== ផ្ទុកទិន្នន័យ ======
+async function loadProducts() {
+    try {
+        document.getElementById('productList').innerHTML = '<div class="loading">⏳ កំពុងផ្ទុក...</div>';
+        const response = await fetch(GOOGLE_SHEETS_URL);
+        const csvText = await response.text();
+        products = parseCSV(csvText);
+        if (products.length === 0) products = getDefaultProducts();
+        renderProducts();
+        updateUpdateTime();
+    } catch (error) {
+        products = getDefaultProducts();
+        renderProducts();
+        document.getElementById('updateTime').textContent = '⚠️ ប្រើទិន្នន័យសាកល្បង';
+    }
+}
+
+function parseCSV(csv) {
+    const lines = csv.split('\n').filter(line => line.trim() !== '');
+    if (lines.length < 2) return [];
+    const headers = lines[0].split(',').map(h => h.trim());
+    return lines.slice(1).map(line => {
+        const values = line.split(',').map(v => v.trim());
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = values[i] || ''; });
+        obj.price = parseFloat(obj.price) || 0;
+        obj.id = parseInt(obj.id) || 0;
+        return obj;
+    }).filter(p => p.id > 0);
+}
+
+function getDefaultProducts() {
+    return [
+        { id: 1, name: "សាច់គោក្រក (ជើងក្រោយ)", price: 11, unit: "គីឡូក្រាម", desc: "សាច់គោជើងក្រោយ", weight: "១គីឡូ" },
+        { id: 2, name: "សាច់គោបំពង (Tender)", price: 14, unit: "គីឡូក្រាម", desc: "សាច់ទន់", weight: "១គីឡូ" },
+        { id: 3, name: "សាច់គោដី", price: 9, unit: "គីឡូក្រាម", desc: "សាច់គោដីស្រស់", weight: "១គីឡូ" },
+        { id: 4, name: "ឆ្អឹងគោ", price: 6, unit: "គីឡូក្រាម", desc: "ឆ្អឹងគោស្រស់", weight: "១គីឡូ" },
+        { id: 5, name: "សាច់គោក្រកពិសេស", price: 19, unit: "គីឡូក្រាម", desc: "សាច់គោល្អបំផុត", weight: "១គីឡូ" },
+        { id: 6, name: "កញ្ចប់សាច់គោចម្រុះ", price: 35, unit: "កញ្ចប់", desc: "សន្សំ ៣$", weight: "៣គីឡូ" }
+    ];
+}
+
+function renderProducts() {
+    const container = document.getElementById('productList');
+    container.innerHTML = '';
+    products.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'product';
+        div.innerHTML = `
+            <h3>${p.name}</h3>
+            <div class="price">$${p.price.toFixed(2)} / ${p.unit}</div>
+            <div class="weight">📦 ${p.weight}</div>
+            <div class="desc">${p.desc}</div>
+            <button class="btn-order" onclick="addToCart(${p.id})">🛒 បន្ថែមទៅកន្ត្រក</button>
+        `;
+        container.appendChild(div);
+    });
+}
+
+function updateUpdateTime() {
+    const now = new Date();
+    document.getElementById('updateTime').textContent = now.toLocaleString('km-KH', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+// ====== កន្ត្រក ======
+function addToCart(productId) {
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+    const existing = cart.find(item => item.id === productId);
+    if (existing) existing.quantity += 1;
+    else cart.push({ ...product, quantity: 1 });
+    updateCartBadge();
+    if (window.Telegram && Telegram.WebApp) Telegram.WebApp.HapticFeedback.impactOccurred('light');
+    alert(`✅ បានបន្ថែម "${product.name}"`);
+}
+
+function updateCartBadge() {
+    const total = cart.reduce((sum, item) => sum + item.quantity, 0);
+    document.getElementById('cartCount').textContent = total;
+}
+
+function viewCart() {
+    if (cart.length === 0) { alert('🛒 កន្ត្រកទទេ!'); return; }
+    let message = '🛒 ការបញ្ជាទិញរបស់អ្នក៖\n\n';
+    let total = 0;
+    cart.forEach(item => {
+        const subtotal = item.price * item.quantity;
+        total += subtotal;
+        message += `• ${item.name} × ${item.quantity} = $${subtotal.toFixed(2)}\n`;
+    });
+    message += `\n💰 សរុប: $${total.toFixed(2)}`;
+    message += `\n🚚 ដឹកជញ្ជូន: $2.00`;
+    message += `\n💵 សរុបទាំងអស់: $${(total + 2).toFixed(2)}`;
+    pendingTotal = total + 2;
+    showModal(message);
+}
+
+// ====== Modal ======
+function showModal(summary) {
+    document.getElementById('orderSummary').innerHTML = summary.replace(/\n/g, '<br>');
+    document.getElementById('customerModal').classList.add('active');
+    if (window.Telegram && Telegram.WebApp) {
+        const user = Telegram.WebApp.initDataUnsafe?.user;
+        if (user) document.getElementById('customerName').value = user.first_name + (user.last_name ? ' ' + user.last_name : '');
+    }
+}
+
+function closeModal() { document.getElementById('customerModal').classList.remove('active'); }
+
+function getTelegramPhone() {
+    if (window.Telegram && Telegram.WebApp) {
+        const user = Telegram.WebApp.initDataUnsafe?.user;
+        if (user && user.phone_number) document.getElementById('customerPhone').value = user.phone_number;
+        else alert('📱 សូមបញ្ចូលលេខទូរស័ព្ទដោយខ្លួនឯង');
+    } else alert('📱 សូមបញ្ចូលលេខទូរស័ព្ទដោយខ្លួនឯង');
+}
+
+function confirmOrder() {
+    const name = document.getElementById('customerName').value.trim();
+    const phone = document.getElementById('customerPhone').value.trim();
+    const address = document.getElementById('customerAddress').value.trim();
+    const payment = document.getElementById('paymentMethod').value;
+    const note = document.getElementById('customerNote').value.trim();
+
+    if (!name) { alert('⚠️ សូមបញ្ចូលឈ្មោះ!'); return; }
+    if (!phone) { alert('⚠️ សូមបញ្ចូលលេខទូរស័ព្ទ!'); return; }
+    if (!address) { alert('⚠️ សូមបញ្ចូលអាសយដ្ឋាន!'); return; }
+
+    sendOrder(name, phone, address, payment, note);
+}
+
+function sendOrder(name, phone, address, payment, note) {
+    const paymentLabels = { 'aba': 'ABA', 'wing': 'Wing', 'cash': 'សាច់ប្រាក់', 'acleda': 'ACLEDA' };
+    
+    let details = '🥩 **ការបញ្ជាទិញថ្មី!**\n\n';
+    details += `👤 ឈ្មោះ: ${name}\n📱 ទូរស័ព្ទ: ${phone}\n📍 អាសយដ្ឋាន: ${address}\n💳 ទូទាត់: ${paymentLabels[payment]}\n`;
+    if (note) details += `📝 កំណត់ចំណាំ: ${note}\n`;
+    details += `\n🛒 **បញ្ជីទំនិញ**\n`;
+    
+    let total = 0;
+    cart.forEach(item => {
+        const subtotal = item.price * item.quantity;
+        total += subtotal;
+        details += `• ${item.name} × ${item.quantity} = $${subtotal.toFixed(2)}\n`;
+    });
+    details += `\n💰 សរុប: $${total.toFixed(2)}`;
+    details += `\n🚚 ដឹកជញ្ជូន: $2.00`;
+    details += `\n💵 **សរុបទាំងអស់: $${(total + 2).toFixed(2)}**`;
+
+    if (window.Telegram && Telegram.WebApp) {
+        Telegram.WebApp.sendData(JSON.stringify({ type: 'order', customer: { name, phone, address, payment, note }, items: cart, total: total + 2 }));
+        Telegram.WebApp.showAlert('✅ ការបញ្ជាទិញបានផ្ញើរួច!\nយើងនឹងទំនាក់ទំនងអ្នកឆាប់ៗ');
+        cart = []; updateCartBadge(); closeModal(); Telegram.WebApp.close();
+    } else {
+        alert('📨 ការបញ្ជាទិញ៖\n\n' + details);
+        cart = []; updateCartBadge(); closeModal();
+    }
+}
+
+// ====== ចាប់ផ្តើម ======
+loadProducts();
+updateCartBadge();
+if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
+
+// ចុចក្រៅ Modal ដើម្បីបិទ
+document.getElementById('customerModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
